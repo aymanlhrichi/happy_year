@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiet Letters & Memories ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-a: #2c0b16;
+      --bg-b: #0b0206;
+      --accent: #ff7597;
+      --gold: #f5cba7;
+      --text-main: #fff7f9;
+      --text-sub: #f6d5de;
+      --border: rgba(255, 205, 218, 0.35);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 20%, var(--bg-a), var(--bg-b) 78%);
+      color: var(--text-main);
+      font-family: 'Amiri', Georgia, serif;
+      transition: background 1.2s ease;
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .top-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 40;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 0.5s ease;
+    }
+
+    /* أشرطة سينمائية خفيفة */
+    .bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #050103;
+      z-index: 15;
+      pointer-events: none;
+      transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar.top { top: 0; }
+    .bar.bottom { bottom: 0; }
+    body.cinema-mode .bar.top,
+    body.cinema-mode .bar.bottom { height: 6.5vh; }
+
+    /* وميض الانتقال للجزء الثاني */
+    #flash {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle, rgba(255,235,240,0.92), rgba(255,117,151,0.45), transparent 75%);
+      transition: opacity 0.65s ease;
+    }
+    #flash.on { opacity: 1; }
+
+    /* شاشة البداية */
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at center, #330d1b, #090205 82%);
+      cursor: pointer;
+      transition: opacity 0.8s ease;
+    }
+    #startScreen.hide { opacity: 0; pointer-events: none; }
+    .start-btn {
+      padding: 15px 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 210, 222, 0.55);
+      background: linear-gradient(135deg, rgba(190, 38, 78, 0.7), rgba(255, 117, 151, 0.45));
+      color: #fff;
+      font-family: 'Amiri', serif;
+      font-size: 1.25rem;
+      box-shadow: 0 10px 35px rgba(255, 117, 151, 0.28);
+    }
+
+    /* مشغّل الموسيقى (دائماً واضح وسهل) */
+    .music-bar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 42;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(14, 4, 9, 0.82);
+      border: 1px solid var(--border);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .music-bar.show { opacity: 1; pointer-events: auto; }
+    .music-bar button, .music-bar label {
+      font-family: 'Amiri', serif;
+      font-size: 0.9rem;
+      color: #fff;
+      background: rgba(255, 117, 151, 0.25);
+      border: 1px solid rgba(255, 210, 222, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+    #musicFile { display: none; }
+    .music-status { font-size: 0.82rem; color: var(--gold); max-width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* المسرح */
+    .stage {
+      position: relative;
+      z-index: 10;
+      height: 100%;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 68px;
+    }
+
+    /* بطاقة الرسالة الفنية (ليست رسالة واتساب) */
+    .letter-card {
+      width: min(720px, 100%);
+      padding: 44px 36px;
+      text-align: center;
+      position: relative;
+      border-radius: 34px;
+      background: linear-gradient(160deg, rgba(255, 244, 247, 0.08), rgba(20, 5, 11, 0.72));
+      border: 1px solid var(--border);
+      box-shadow: inset 0 0 0 1px rgba(245, 203, 167, 0.16), 0 24px 60px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.97);
+      transition: opacity 0.85s ease, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.8s ease;
+      will-change: transform, opacity;
+    }
+    .letter-card::before {
+      content: "❦";
+      display: block;
+      color: var(--gold);
+      font-size: 1.4rem;
+      margin-bottom: 6px;
+      opacity: 0.85;
+    }
+    .letter-card.style-1 { border-radius: 140px 28px 140px 28px; }
+    .letter-card.style-2 { border-radius: 28px 140px 28px 140px; }
+    .letter-card.style-3 { border-radius: 64px; }
+    .letter-card.style-4 { border-radius: 24px; border-color: rgba(245, 203, 167, 0.55); }
+
+    .letter-card.active {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.9rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+
+    .ar-line {
+      font-size: clamp(1.55rem, 3.4vw, 2.45rem);
+      line-height: 1.65;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .en-line {
+      direction: ltr;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.25rem, 2.5vw, 1.9rem);
+      font-style: italic;
+      line-height: 1.45;
+      color: var(--text-sub);
+    }
+
+    .divider-heart {
+      margin: 18px auto 12px;
+      width: 150px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+      position: relative;
+    }
+    .divider-heart::after {
+      content: "♡";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -56%);
+      padding: 0 8px;
+      background: #17050c;
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+
+    .cta-btn {
+      margin-top: 20px;
+      padding: 13px 32px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, #b8224e, #ff7597);
+      color: #fff;
+      font-family: 'Amiri', serif;
+      font-size: 1.15rem;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(255, 117, 151, 0.45);
+    }
+
+    /* الجزء الثاني: الصور + رسائل الحب الإنجليزية */
+    #cinemaStage {
+      display: none;
+      width: min(920px, 100%);
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    body.cinema-mode #letterCard { display: none; }
+    body.cinema-mode #cinemaStage { display: flex; }
+
+    .frame-box {
+      position: relative;
+      width: 100%;
+      max-width: 820px;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 203, 167, 0.45);
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.65);
+      background: #0d0307;
+    }
+    .frame-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      animation: slowZoom 18s ease-in-out alternate infinite;
+      will-change: transform;
+    }
+    @keyframes slowZoom {
+      from { transform: scale(1.02); }
+      to { transform: scale(1.1); }
+    }
+    .frame-missing {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-sub);
+      font-size: 1.1rem;
+    }
+    .frame-box.is-missing img { display: none; }
+    .frame-box.is-missing .frame-missing { display: flex; }
+
+    .bilingual-caption {
+      text-align: center;
+      max-width: 820px;
+    }
+    .bilingual-caption .ar { font-size: clamp(1.15rem, 2.2vw, 1.55rem); color: #fff; }
+    .bilingual-caption .en {
+      direction: ltr;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.1rem, 2vw, 1.45rem);
+      color: var(--gold);
+    }
+
+    /* رسائل الحب الجانبية اللي كتدخل وتطلع بحال القلوب */
+    .side-heart-msg {
+      position: fixed;
+      z-index: 20;
+      pointer-events: none;
+      direction: ltr;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(0.95rem, 1.7vw, 1.2rem);
+      color: #fff6f8;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(185, 38, 78, 0.35);
+      border: 1px solid rgba(245, 203, 167, 0.45);
+      will-change: transform, opacity;
+    }
+    .side-heart-msg.left { animation: floatLeftHeart 6.8s ease-out forwards; }
+    .side-heart-msg.right { animation: floatRightHeart 6.8s ease-out forwards; }
+
+    @keyframes floatLeftHeart {
+      0% { left: -120px; bottom: 18%; opacity: 0; transform: scale(0.8) rotate(-8deg); }
+      18% { opacity: 1; transform: scale(1) rotate(-3deg); }
+      60% { left: 14%; bottom: 56%; opacity: 0.95; transform: scale(1.05) rotate(4deg); }
+      100% { left: 6%; bottom: 92%; opacity: 0; transform: scale(0.9) rotate(-4deg); }
+    }
+    @keyframes floatRightHeart {
+      0% { right: -120px; bottom: 20%; opacity: 0; transform: scale(0.8) rotate(8deg); }
+      18% { opacity: 1; transform: scale(1) rotate(3deg); }
+      60% { right: 14%; bottom: 58%; opacity: 0.95; transform: scale(1.05) rotate(-4deg); }
+      100% { right: 6%; bottom: 92%; opacity: 0; transform: scale(0.9) rotate(4deg); }
+    }
+
+    /* أزرار التنقل */
+    .nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(14, 4, 9, 0.72);
+      color: #fff;
+      font-size: 1.35rem;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .nav.show { opacity: 1; pointer-events: auto; }
+    .nav:disabled { opacity: 0.25; cursor: not-allowed; }
+    #prevBtn { right: 14px; }
+    #nextBtn { left: 14px; }
+
+    @media (max-width: 700px) {
+      .stage { padding: 16px 56px; }
+      .letter-card { padding: 30px 20px; }
+      .music-status { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topProgress" class="top-progress"></div>
+  <canvas id="fxCanvas"></canvas>
+  <div id="flash"></div>
+  <div class="bar top"></div>
+  <div class="bar bottom"></div>
+
+  <audio id="calmMusic" src="music.mp3" loop preload="auto"></audio>
+
+  <div id="musicBar" class="music-bar">
+    <button id="playBtn" type="button">إيقاف</button>
+    <button id="muteBtn" type="button">كتم</button>
+    <label for="musicFile">اختاري أغنية</label>
+    <input id="musicFile" type="file" accept="audio/*" />
+    <span id="musicStatus" class="music-status">music.mp3</span>
+  </div>
+
+  <div id="startScreen">
+    <div style="font-size: clamp(1.4rem, 3vw, 2.2rem); color: var(--gold);">رسائل من القلب • Letters From The Heart</div>
+    <div class="start-btn">افتحي المفاجأة ❤️ | Open Quietly</div>
+    <div style="font-size: 0.95rem; color: var(--text-sub);">الموسيقى كتشتغل تلقائياً بعد الضغط</div>
+  </div>
+
+  <button id="prevBtn" class="nav" aria-label="السابق">&#8594;</button>
+  <button id="nextBtn" class="nav" aria-label="التالي">&#8592;</button>
+
+  <main class="stage">
+    <section id="letterCard" class="letter-card style-1">
+      <div id="tag" class="tag"></div>
+      <p id="arLine" class="ar-line"></p>
+      <div class="divider-heart"></div>
+      <p id="enLine" class="en-line"></p>
+      <button id="revealBtn" class="cta-btn" style="display:none;">دخلي للذكرى ✨ | Enter Memories</button>
+    </section>
+
+    <section id="cinemaStage">
+      <div id="frameBox" class="frame-box">
+        <img id="photoImg" alt="Memory" />
+        <div id="frameMissing" class="frame-missing"></div>
+      </div>
+      <div class="bilingual-caption">
+        <p id="capAr" class="ar"></p>
+        <p id="capEn" class="en"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const letters = [
+      {
+        tag: "I • بداية هادئة",
+        style: "style-1",
+        ar: "إيلا كنت قلقتك شوية، غير سمحي ليا... كنت باغي نخلي هاد اللحظة تبقى لينا بوحدنا.",
+        en: "If I teased you a little, forgive me—I wanted today to feel unforgettable.",
+        theme: ["#380e1c", "#0c0206", "#ff7597"]
+      },
+      {
+        tag: "II • همسة الليل",
+        style: "style-2",
+        ar: "ماشي مجرد كلام عابر؛ وجودك كيرد للوقت قيمة وللقلب طمأنينة.",
+        en: "You are not a passing thought; you are the stillness my heart returns to.",
+        theme: ["#2b1233", "#0b0412", "#e29bff"]
+      },
+      {
+        tag: "III • وعد صغير",
+        style: "style-3",
+        ar: "فوسط كلشي كيتبدل، كيبقى إحساسي تجاهك واضح وثابت.",
+        en: "When everything else shifts, my feelings for you stay steady and true.",
+        theme: ["#3d1c14", "#110604", "#ffaa7d"]
+      },
+      {
+        tag: "IV • اللحظة المنتظرة",
+        style: "style-4",
+        ar: "دابا غادي تشوفي صورنا بجوج... جاهزة؟",
+        en: "Now watch our moments come alive—are you ready?",
+        last: true,
+        theme: ["#4d0d25", "#130309", "#ff5c8a"]
+      }
+    ];
+
+    const memories = [
+      { photo: "photo1.jpg", ar: "أجمل لقطة هي اللي كنا فيها بلا أقنعة.", en: "My favorite frame is where we are simply us." },
+      { photo: "photo2.jpg", ar: "معاك حتى المسافات كتبان قصيرة.", en: "With you, even distance feels small." },
+      { photo: "photo3.jpg", ar: "ضحكتك هي الضو اللي كيكمل هاد المشهد.", en: "Your laugh is the light that completes this scene." },
+      { photo: "photo4.jpg", ar: "وللجاي كامل، يدي في يدك.", en: "For everything ahead, my hand in yours. ❤️" }
+    ];
+
+    const loveNotesEn = [
+      "I love you endlessly ♡",
+      "Forever yours ✨",
+      "My favorite soul 💕",
+      "Always & forever 🌹",
+      "You are my home ♡"
+    ];
+
+    let phase = "letters", idx = 0, timer = null, noteTimer = null, burstMode = false;
+
+    const root = document.documentElement;
+    const progress = document.getElementById("topProgress");
+    const letterCard = document.getElementById("letterCard");
+    const tagEl = document.getElementById("tag");
+    const arEl = document.getElementById("arLine");
+    const enEl = document.getElementById("enLine");
+    const revealBtn = document.getElementById("revealBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const flash = document.getElementById("flash");
+    const frameBox = document.getElementById("frameBox");
+    const photoImg = document.getElementById("photoImg");
+    const frameMissing = document.getElementById("frameMissing");
+    const capAr = document.getElementById("capAr");
+    const capEn = document.getElementById("capEn");
+
+    /* كانفاس خفيف وسلس */
+    const canvas = document.getElementById("fxCanvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0, sparks = [], hearts = [];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const ambient = Array.from({ length: 28 }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.6 + 0.6, a: Math.random() * 0.4 + 0.15,
+      vy: -(Math.random() * 0.18 + 0.05)
+    }));
+
+    function drawHeart(x, y, s, color, a) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillStyle = color;
+      ctx.translate(x, y);
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.35);
+      ctx.bezierCurveTo(-s * 0.65, -s * 0.3, -s * 1.15, s * 0.45, 0, s * 1.15);
+      ctx.bezierCurveTo(s * 1.15, s * 0.45, s * 0.65, -s * 0.3, 0, s * 0.35);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function burst(x, y, count = 28) {
+      const palette = ["#ff7597", "#f5cba7", "#ffd6e0", "#ffffff"];
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count;
+        const spd = Math.random() * 4.2 + 1.8;
+        sparks.push({ x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, a: 1, c: palette[i % palette.length] });
+      }
+      for (let i = 0; i < 12; i++) {
+        hearts.push({
+          x: Math.random() * W, y: H + Math.random() * 80,
+          s: Math.random() * 10 + 7, vy: Math.random() * 1.7 + 1.1,
+          vx: (Math.random() - 0.5) * 0.9, a: 0.75, c: palette[i % 3]
+        });
+      }
+    }
+
+    function loop() {
+      ctx.clearRect(0, 0, W, H);
+      for (const p of ambient) {
+        p.y += p.vy;
+        if (p.y < -10) { p.y = H + 10; p.x = Math.random() * W; }
+        ctx.globalAlpha = p.a;
+        ctx.fillStyle = "#ffe5ec";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vy += 0.06; s.a -= 0.022;
+        if (s.a <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = s.a; ctx.fillStyle = s.c;
+        ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.y -= h.vy; h.x += h.vx; h.a -= 0.004;
+        if (h.a <= 0 || h.y < -30) { hearts.splice(i, 1); continue; }
+        drawHeart(h.x, h.y, h.s, h.c, h.a);
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    function setTheme([a, b, acc]) {
+      root.style.setProperty("--bg-a", a);
+      root.style.setProperty("--bg-b", b);
+      root.style.setProperty("--accent", acc);
+    }
+
+    function showLetter(i) {
+      clearTimeout(timer);
+      const s = letters[i];
+      letterCard.classList.remove("active");
+      setTimeout(() => {
+        setTheme(s.theme);
+        letterCard.className = `letter-card ${s.style}`;
+        tagEl.textContent = s.tag;
+        arEl.textContent = s.ar;
+        enEl.textContent = s.en;
+        revealBtn.style.display = s.last ? "inline-block" : "none";
+        progress.style.width = `${((i + 1) / letters.length) * 50}%`;
+        prevBtn.disabled = i === 0;
+        nextBtn.disabled = i === letters.length - 1;
+        requestAnimationFrame(() => letterCard.classList.add("active"));
+        if (!s.last) timer = setTimeout(() => { if (phase === "letters") { idx++; showLetter(idx); } }, 6000);
+      }, 280);
+    }
+
+    function spawnSideNote(n) {
+      const el = document.createElement("div");
+      el.className = `side-heart-msg ${n % 2 === 0 ? "left" : "right"}`;
+      el.textContent = loveNotesEn[n % loveNotesEn.length];
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 6900);
+    }
+
+    function enterCinema() {
+      if (phase === "cinema") return;
+      phase = "cinema";
+      clearTimeout(timer);
+      flash.classList.add("on");
+      setTimeout(() => flash.classList.remove("on"), 650);
+      document.body.classList.add("cinema-mode");
+      burst(W * 0.3, H * 0.35, 30);
+      burst(W * 0.7, H * 0.32, 30);
+      if (!burstMode) {
+        burstMode = true;
+        setInterval(() => { if (phase === "cinema") burst(Math.random() * W * 0.8 + W * 0.1, Math.random() * H * 0.4 + H * 0.1, 16); }, 2800);
+      }
+      let n = 0;
+      spawnSideNote(n++);
+      noteTimer = setInterval(() => { if (phase === "cinema") spawnSideNote(n++); }, 3200);
+      idx = 0;
+      showMemory(0);
+    }
+
+    function showMemory(i) {
+      clearTimeout(timer);
+      const m = memories[i];
+      progress.style.width = `${50 + ((i + 1) / memories.length) * 50}%`;
+      prevBtn.disabled = i === 0;
+      nextBtn.disabled = i === memories.length - 1;
+      frameBox.classList.remove("is-missing");
+      frameMissing.textContent = `ضع الصورة: ${m.photo}`;
+      photoImg.onerror = () => frameBox.classList.add("is-missing");
+      photoImg.src = m.photo;
+      capAr.textContent = m.ar;
+      capEn.textContent = m.en;
+      if (i < memories.length - 1) timer = setTimeout(() => { if (phase === "cinema") { idx++; showMemory(idx); } }, 7500);
+    }
+
+    revealBtn.addEventListener("click", enterCinema);
+    prevBtn.addEventListener("click", () => { if (idx > 0) { idx--; phase === "letters" ? showLetter(idx) : showMemory(idx); } });
+    nextBtn.addEventListener("click", () => {
+      if (phase === "letters" && idx < letters.length - 1) { idx++; showLetter(idx); }
+      else if (phase === "cinema" && idx < memories.length - 1) { idx++; showMemory(idx); }
+    });
+
+    /* الموسيقى */
+    const audio = document.getElementById("calmMusic");
+    const musicBar = document.getElementById("musicBar");
+    const playBtn = document.getElementById("playBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const musicFile = document.getElementById("musicFile");
+    const musicStatus = document.getElementById("musicStatus");
+
+    playBtn.addEventListener("click", () => {
+      if (audio.paused) { audio.play().catch(() => {}); playBtn.textContent = "إيقاف"; }
+      else { audio.pause(); playBtn.textContent = "تشغيل"; }
+    });
+    muteBtn.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      muteBtn.textContent = audio.muted ? "صوت" : "كتم";
+    });
+    musicFile.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      audio.src = URL.createObjectURL(f);
+      musicStatus.textContent = f.name;
+      audio.play().catch(() => {});
+      playBtn.textContent = "إيقاف";
+    });
+
+    document.getElementById("startScreen").addEventListener("click", () => {
+      const s = document.getElementById("startScreen");
+      s.classList.add("hide");
+      setTimeout(() => s.remove(), 800);
+      musicBar.classList.add("show");
+      prevBtn.classList.add("show");
+      nextBtn.classList.add("show");
+      audio.volume = 0.35;
+      audio.play().catch(() => {});
+      showLetter(0);
+    });
+  </script>
+</body>
+</html>
