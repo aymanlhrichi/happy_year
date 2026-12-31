@@ -21,7 +21,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     html, body {
-      height: 100%;
+      height: 100dvh;
       width: 100%;
       overflow: hidden;
       background: radial-gradient(circle at 50% 20%, var(--bg-a), var(--bg-b) 78%);
@@ -49,7 +49,8 @@
       opacity: 1;
       transition: opacity 0.9s ease;
     }
-    body.finale-mode .ambient-lights {
+    body.finale-mode .ambient-lights,
+    body.portrait-mode .ambient-lights {
       opacity: 0;
     }
     .orb {
@@ -117,7 +118,9 @@
     body.cinema-mode .bar.top,
     body.cinema-mode .bar.bottom { height: 6.5vh; }
     body.finale-mode .bar.top,
-    body.finale-mode .bar.bottom { height: 0; }
+    body.finale-mode .bar.bottom,
+    body.portrait-mode .bar.top,
+    body.portrait-mode .bar.bottom { height: 0; }
 
     /* وميض الانتقال للجزء الثاني */
     #flash {
@@ -145,7 +148,7 @@
       opacity: 1;
     }
 
-    /* شاشة البداية */
+    /* شاشة البداية بالعد التنازلي */
     #startScreen {
       position: fixed;
       inset: 0;
@@ -154,23 +157,53 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 16px;
+      gap: 20px;
       padding: 24px;
       text-align: center;
       background: radial-gradient(circle at center, #330d1b, #090205 82%);
-      cursor: pointer;
       transition: opacity 0.8s ease;
     }
     #startScreen.hide { opacity: 0; pointer-events: none; }
+
+    #countdownNum {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(5.5rem, 16vw, 10rem);
+      font-weight: 600;
+      color: #fff7f9;
+      line-height: 1;
+      text-shadow: 0 0 35px rgba(255, 117, 151, 0.85), 0 0 70px rgba(245, 203, 167, 0.45);
+      animation: countPop 0.95s ease-in-out;
+    }
+    @keyframes countPop {
+      0% { transform: scale(1.4); opacity: 0; }
+      30% { transform: scale(1); opacity: 1; }
+      85% { transform: scale(0.95); opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0.2; }
+    }
+
     .start-btn {
-      padding: 15px 36px;
+      display: none;
+      padding: 15px 42px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 210, 222, 0.55);
-      background: linear-gradient(135deg, rgba(190, 38, 78, 0.7), rgba(255, 117, 151, 0.45));
+      border: 1px solid rgba(255, 210, 222, 0.65);
+      background: linear-gradient(135deg, rgba(190, 38, 78, 0.85), rgba(255, 117, 151, 0.55));
       color: #fff;
-      font-family: 'Amiri', serif;
-      font-size: 1.25rem;
-      box-shadow: 0 10px 35px rgba(255, 117, 151, 0.28);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.65rem;
+      font-style: italic;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 10px 35px rgba(255, 117, 151, 0.4);
+      animation: btnFadeIn 0.8s ease forwards;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .start-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 12px 45px rgba(255, 117, 151, 0.65);
+    }
+    @keyframes btnFadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     /* المسرح */
@@ -188,10 +221,14 @@
     /* بطاقة الرسالة الفنية */
     .letter-card {
       width: min(720px, 100%);
+      max-height: 84dvh;
+      overflow-y: auto;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
       padding: 44px 36px;
       text-align: center;
       position: relative;
-      overflow: hidden;
+      overflow-x: hidden;
       border-radius: 34px;
       background: linear-gradient(160deg, rgba(255, 244, 247, 0.11), rgba(20, 5, 11, 0.74));
       border: 1px solid var(--border);
@@ -203,7 +240,9 @@
       transform: translate3d(0, 24px, 0) scale(0.97);
       transition: opacity 0.85s ease, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.8s ease;
       will-change: transform, opacity;
+      scrollbar-width: none;
     }
+    .letter-card::-webkit-scrollbar { display: none; }
     .letter-card::after {
       content: "";
       position: absolute;
@@ -257,6 +296,11 @@
 
     .en-line {
       direction: ltr;
+      unicode-bidi: isolate;
+      width: 100%;
+      max-width: 100%;
+      padding: 0 6px;
+      overflow-wrap: anywhere;
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-size: clamp(1.25rem, 2.5vw, 1.9rem);
       font-style: italic;
@@ -362,6 +406,60 @@
       color: var(--gold);
     }
 
+    /* مشهد الرسم بالاسم (Text Portrait) قبل الختام */
+    #portraitStage {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 29;
+      background: #000000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      padding: 20px 14px;
+      text-align: center;
+    }
+    body.portrait-mode {
+      background: #000000 !important;
+    }
+    body.portrait-mode #letterCard,
+    body.portrait-mode #cinemaStage,
+    body.portrait-mode #finaleStage,
+    body.portrait-mode .nav {
+      display: none !important;
+    }
+    body.portrait-mode #portraitStage {
+      display: flex;
+    }
+    #portraitCanvas {
+      max-width: min(92vw, 520px);
+      max-height: 70dvh;
+      border-radius: 14px;
+      box-shadow: 0 0 40px rgba(255, 117, 151, 0.2);
+      background: #000;
+    }
+    .portrait-caption {
+      direction: ltr;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.3rem, 3.2vw, 2rem);
+      color: var(--gold);
+      text-shadow: 0 0 18px rgba(255, 117, 151, 0.55);
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+    .portrait-caption.show { opacity: 1; }
+    .portrait-caption span {
+      display: block;
+      direction: rtl;
+      font-family: 'Amiri', serif;
+      font-style: normal;
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      color: #fff7f9;
+      margin-top: 2px;
+    }
+
     /* شاشة النهاية السوداء + التفركيع + الرسائل الكبيرة بلا تكرار */
     #finaleStage {
       display: none;
@@ -437,37 +535,40 @@
       text-shadow: 0 0 26px rgba(255, 117, 151, 0.85);
     }
 
-    /* رسائل الحب الجانبية */
+    /* رسائل الحب الجانبية: كتابة باهتة حرة بدون أي إطار أو كادر */
     .side-heart-msg {
       position: fixed;
-      z-index: 20;
+      z-index: 6;
       pointer-events: none;
       direction: ltr;
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-style: italic;
-      font-size: clamp(1rem, 1.8vw, 1.3rem);
-      color: #fff6f8;
-      padding: 7px 16px;
-      border-radius: 999px;
-      background: rgba(185, 38, 78, 0.35);
-      border: 1px solid rgba(245, 203, 167, 0.45);
-      box-shadow: 0 0 20px rgba(255, 117, 151, 0.25);
+      font-size: clamp(1rem, 1.7vw, 1.3rem);
+      color: rgba(245, 203, 167, 0.42);
+      text-shadow: 0 0 14px rgba(255, 117, 151, 0.16);
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      white-space: nowrap;
       will-change: transform, opacity;
     }
-    .side-heart-msg.left { animation: floatLeftHeart 6.8s ease-out forwards; }
-    .side-heart-msg.right { animation: floatRightHeart 6.8s ease-out forwards; }
+    .side-heart-msg.left { animation: floatLeftHeart 7.6s ease-in-out forwards; }
+    .side-heart-msg.right { animation: floatRightHeart 7.6s ease-in-out forwards; }
 
     @keyframes floatLeftHeart {
-      0% { left: -120px; bottom: 18%; opacity: 0; transform: scale(0.8) rotate(-8deg); }
-      18% { opacity: 1; transform: scale(1) rotate(-3deg); }
-      60% { left: 14%; bottom: 56%; opacity: 0.95; transform: scale(1.05) rotate(4deg); }
-      100% { left: 6%; bottom: 92%; opacity: 0; transform: scale(0.9) rotate(-4deg); }
+      0% { left: -100px; top: 84%; opacity: 0; transform: scale(0.92) rotate(-5deg); }
+      25% { opacity: 0.34; transform: scale(1) rotate(-2deg); }
+      70% { left: 6%; top: 42%; opacity: 0.24; transform: scale(1.02) rotate(2deg); }
+      100% { left: 3%; top: 8%; opacity: 0; transform: scale(0.92) rotate(-3deg); }
     }
     @keyframes floatRightHeart {
-      0% { right: -120px; bottom: 20%; opacity: 0; transform: scale(0.8) rotate(8deg); }
-      18% { opacity: 1; transform: scale(1) rotate(3deg); }
-      60% { right: 14%; bottom: 58%; opacity: 0.95; transform: scale(1.05) rotate(-4deg); }
-      100% { right: 6%; bottom: 92%; opacity: 0; transform: scale(0.9) rotate(4deg); }
+      0% { right: -100px; top: 86%; opacity: 0; transform: scale(0.92) rotate(5deg); }
+      25% { opacity: 0.34; transform: scale(1) rotate(2deg); }
+      70% { right: 6%; top: 44%; opacity: 0.24; transform: scale(1.02) rotate(-2deg); }
+      100% { right: 3%; top: 8%; opacity: 0; transform: scale(0.92) rotate(3deg); }
     }
 
     /* أزرار التنقل */
@@ -493,8 +594,17 @@
     #nextBtn { left: 14px; }
 
     @media (max-width: 700px) {
-      .stage { padding: 16px 56px; }
-      .letter-card { padding: 30px 20px; }
+      .stage { padding: 14px 46px; }
+      .letter-card {
+        padding: 24px 16px;
+        border-radius: 26px !important;
+      }
+      .ar-line { font-size: clamp(1.25rem, 5.2vw, 1.8rem); }
+      .en-line { font-size: clamp(1.05rem, 4.4vw, 1.45rem); }
+      .nav { width: 36px; height: 36px; font-size: 1.1rem; }
+      #prevBtn { right: 6px; }
+      #nextBtn { left: 6px; }
+      .side-heart-msg { font-size: 0.9rem; }
     }
   </style>
 </head>
@@ -515,9 +625,8 @@
   <audio id="calmMusic" loop preload="auto" playsinline></audio>
 
   <div id="startScreen">
-    <div style="font-size: clamp(1.4rem, 3vw, 2.2rem); color: var(--gold);">رسائل من القلب • Letters From The Heart</div>
-    <div class="start-btn">افتحي المفاجأة ❤️ | Open Quietly</div>
-    <div style="font-size: 0.95rem; color: var(--text-sub);">الموسيقى كتشتغل تلقائياً بعد الضغط</div>
+    <div id="countdownNum">5</div>
+    <button id="clickHereBtn" class="start-btn">Click Here</button>
   </div>
 
   <button id="prevBtn" class="nav" aria-label="السابق">&#8594;</button>
@@ -529,7 +638,7 @@
       <p id="arLine" class="ar-line"></p>
       <div class="divider-heart"></div>
       <p id="enLine" class="en-line"></p>
-      <button id="revealBtn" class="cta-btn" style="display:none;">دخلي للذكرى ✨ | Enter Memories</button>
+      <button id="revealBtn" class="cta-btn" style="display:none;"> Click Here </button>
     </section>
 
     <section id="cinemaStage">
@@ -544,6 +653,15 @@
     </section>
   </main>
 
+  <!-- مشهد رسم التصويرة بالاسم (Text Portrait) -->
+  <section id="portraitStage" aria-live="polite">
+    <canvas id="portraitCanvas"></canvas>
+    <div id="portraitCaption" class="portrait-caption">
+      love you, Siham
+
+    </div>
+  </section>
+
   <section id="finaleStage" aria-live="polite">
     <div class="finale-message-wrap">
       <p id="finaleText" class="finale-text"></p>
@@ -553,9 +671,11 @@
 
   <script>
     /* =====================================================================
-       حط هنا الرابط المباشر ديال الموسيقى ديالك (مثلاً https://.../song.mp3)
+       إعدادات الموسيقى والتصويرة ديال الرسم بالاسم
        ===================================================================== */
     const CUSTOM_MUSIC_URL = "music.mp3.mp3";
+    const PORTRAIT_PHOTO = "as.jpg";   // بدلها بسمية التصويرة ديالك وياها
+    const PORTRAIT_WORD = "Siham ";       // الكلمة اللي غتترسم بها الصورة
 
     const letters = [
       {
@@ -597,19 +717,19 @@
     ];
 
     const loveNotesEn = [
-      "I love you  ♡",
-      "Forever yours ✨",
-      "Always with you 💕",
-      "My favorite soul 🌹",
-      "You are my home ♡"
+      "I love you",
+      "You are my soul",
+      "You are my home",
+      "Forever yours",
+      "Always with you"
     ];
 
-    /* رسائل البداية (بحال النهاية: كلمة كبيرة مضيئة بلا عناوين) */
+    /* رسائل البداية */
     const openingMessages = [
       { ar: "كنبغيك", en: "I love you", isFinal: true }
     ];
 
-    /* رسائل النهاية (رسائل كبيرة عربية + إنجليزية بلا عناوين، ومدة كافية للقراءة) */
+    /* رسائل النهاية (الثلاث رسائل قبل رسم الصورة، ثم الختام الأخير بعد الصورة) */
     const finaleMessages = [
       {
         ar: "أنتِ قادرة توصل لأبعد من اللي كتحلمي بيه، ومع كل خطوة صعيبة غادي نكون مؤمن بيك وبقوتك وبأن الغد ديالنا غادي يكون أجمل.",
@@ -622,11 +742,6 @@
       {
         ar: "كنشكرك بزاف على السيبورت ديالك وعلى وقوفك معايا، وكنعتذر منك من قلبي على أي حاجة قصرت فيها أو ضايقتك بيها.",
         en: "Thank you for every ounce of support you give me, and I’m truly sorry from my heart for any moment I fell short or hurt you."
-      },
-      {
-        ar: "كنبغيك",
-        en: "I love you",
-        isFinal: true
       }
     ];
 
@@ -652,6 +767,8 @@
     const capEn = document.getElementById("capEn");
     const finaleText = document.getElementById("finaleText");
     const finaleSub = document.getElementById("finaleSub");
+    const portraitCanvas = document.getElementById("portraitCanvas");
+    const portraitCaption = document.getElementById("portraitCaption");
 
     /* كانفاس خفيف وسلس */
     const canvas = document.getElementById("fxCanvas");
@@ -742,7 +859,7 @@
       spawnSideNote(letterNoteCount++);
       letterNoteTimer = setInterval(() => {
         if (phase === "letters") spawnSideNote(letterNoteCount++);
-      }, 3400);
+      }, 3600);
       letterBurstTimer = setInterval(() => {
         if (phase === "letters") burst(Math.random() * W * 0.8 + W * 0.1, Math.random() * H * 0.45 + H * 0.1, 14);
       }, 3200);
@@ -752,7 +869,7 @@
       phase = "opening";
       clearTimeout(openingTimer);
       clearInterval(finaleBurstTimer);
-      document.body.classList.remove("cinema-mode");
+      document.body.classList.remove("cinema-mode", "portrait-mode");
       document.body.classList.add("finale-mode");
       finaleGlow.classList.add("lit");
 
@@ -784,6 +901,8 @@
           document.body.classList.remove("finale-mode");
           phase = "letters";
           idx = 0;
+          prevBtn.classList.add("show");
+          nextBtn.classList.add("show");
           startLetterLightsAndWords();
           showLetter(0);
         }, 600);
@@ -797,6 +916,7 @@
       setTimeout(() => {
         setTheme(s.theme);
         letterCard.className = `letter-card ${s.style}`;
+        letterCard.scrollTop = 0;
         tagEl.textContent = s.tag;
         arEl.textContent = s.ar;
         enEl.textContent = s.en;
@@ -810,16 +930,159 @@
       }, 300);
     }
 
+    /* ظهور تدريجي ناعم للكتابة الجانبية بدون كادر */
     function spawnSideNote(n) {
       const el = document.createElement("div");
       el.className = `side-heart-msg ${n % 2 === 0 ? "left" : "right"}`;
       el.textContent = loveNotesEn[n % loveNotesEn.length];
+      el.style.opacity = "0";
       document.body.appendChild(el);
-      setTimeout(() => el.remove(), 6900);
+      requestAnimationFrame(() => {
+        el.style.transition = "opacity 1.6s ease";
+        el.style.opacity = "1";
+      });
+      setTimeout(() => el.remove(), 7700);
+    }
+
+    /* رسم الصورة بالكلمة من الصفر بحال إلا كترسم بيد/قلم متوهج */
+    function enterTextPortrait() {
+      phase = "portrait";
+      clearInterval(finaleBurstTimer);
+      clearTimeout(finaleTimer);
+      document.body.classList.remove("finale-mode", "cinema-mode");
+      document.body.classList.add("portrait-mode");
+      portraitCaption.classList.remove("show");
+
+      const pCtx = portraitCanvas.getContext("2d");
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+
+      img.onload = () => {
+        const targetW = 460;
+        const scale = targetW / img.width;
+        const targetH = Math.round(img.height * scale);
+
+        portraitCanvas.width = targetW;
+        portraitCanvas.height = targetH;
+
+        const off = document.createElement("canvas");
+        off.width = targetW;
+        off.height = targetH;
+        const oCtx = off.getContext("2d");
+        oCtx.drawImage(img, 0, 0, targetW, targetH);
+
+        let imgData;
+        try {
+          imgData = oCtx.getImageData(0, 0, targetW, targetH).data;
+        } catch (e) {
+          showFinalLove();
+          return;
+        }
+
+        pCtx.fillStyle = "#000000";
+        pCtx.fillRect(0, 0, targetW, targetH);
+
+        const fontSize = 9;
+        const stepY = 9;
+        const stepX = 6;
+        pCtx.font = `600 ${fontSize}px 'Cormorant Garamond', Georgia, serif`;
+        pCtx.textBaseline = "top";
+
+        const points = [];
+        const cx = targetW / 2;
+        const cy = targetH / 2;
+        let charIdx = 0;
+
+        for (let y = 0; y < targetH; y += stepY) {
+          for (let x = 0; x < targetW; x += stepX) {
+            const i = (y * targetW + x) * 4;
+            const red = imgData[i];
+            const green = imgData[i + 1];
+            const blue = imgData[i + 2];
+            const bright = (red + green + blue) / 3;
+
+            if (bright > 18) {
+              const dist = Math.hypot(x - cx, y - cy);
+              points.push({
+                x, y,
+                ch: PORTRAIT_WORD[charIdx % PORTRAIT_WORD.length],
+                color: `rgb(${Math.min(255, red + 25)}, ${Math.min(255, green + 15)}, ${Math.min(255, blue + 20)})`,
+                dist,
+                bright
+              });
+              charIdx++;
+            }
+          }
+        }
+
+        points.sort((a, b) => a.dist - b.dist);
+
+        let pIdx = 0;
+        const charsPerFrame = 28;
+
+        const drawStep = () => {
+          for (let k = 0; k < charsPerFrame && pIdx < points.length; k++, pIdx++) {
+            const pt = points[pIdx];
+            pCtx.save();
+            pCtx.shadowColor = pt.color;
+            pCtx.shadowBlur = 4;
+            pCtx.fillStyle = pt.color;
+            pCtx.fillText(pt.ch, pt.x, pt.y);
+            pCtx.restore();
+          }
+
+          if (pIdx < points.length) {
+            requestAnimationFrame(drawStep);
+          } else {
+            portraitCaption.classList.add("show");
+            setTimeout(() => {
+              showFinalLove();
+            }, 5200);
+          }
+        };
+
+        requestAnimationFrame(drawStep);
+      };
+
+      img.onerror = () => {
+        showFinalLove();
+      };
+
+      img.src = PORTRAIT_PHOTO;
+    }
+
+    /* الختام الأخير: كنبغيك / I love you • Happy New Year */
+    function showFinalLove() {
+      phase = "finale";
+      finaleEnded = true;
+      clearInterval(finaleBurstTimer);
+      clearTimeout(finaleTimer);
+
+      document.body.classList.remove("portrait-mode", "cinema-mode");
+      document.body.classList.add("finale-mode");
+
+      finaleText.classList.remove("show", "final-love");
+      finaleSub.classList.remove("show", "final-love-sub");
+
+      setTimeout(() => {
+        finaleText.textContent = "كنبغيك";
+        finaleSub.textContent = "I love you • Happy New Year 2027";
+        finaleText.classList.add("final-love");
+        finaleSub.classList.add("final-love-sub");
+        finaleGlow.classList.add("lit");
+        burst(W * 0.5, H * 0.45, 75);
+        burst(W * 0.25, H * 0.3, 45);
+        burst(W * 0.75, H * 0.3, 45);
+
+        requestAnimationFrame(() => {
+          finaleText.classList.add("show");
+          finaleSub.classList.add("show");
+        });
+      }, 450);
     }
 
     function enterFinale() {
-      if (phase === "finale" || finaleEnded) return;
+      if (phase === "finale" || phase === "portrait" || finaleEnded) return;
       phase = "finale";
       clearTimeout(timer);
       clearTimeout(openingTimer);
@@ -849,7 +1112,10 @@
       const stepFinale = () => {
         if (phase !== "finale" || finaleEnded) return;
         const item = finaleMessages[finaleIdx];
-        if (!item) return;
+        if (!item) {
+          enterTextPortrait();
+          return;
+        }
 
         finaleText.classList.remove("show", "final-love");
         finaleSub.classList.remove("show", "final-love-sub");
@@ -858,24 +1124,16 @@
           finaleText.textContent = item.ar;
           finaleSub.textContent = item.en;
 
-          if (item.isFinal) {
-            finaleEnded = true;
-            clearInterval(finaleBurstTimer);
-            clearTimeout(finaleTimer);
-            finaleText.classList.add("final-love");
-            finaleSub.classList.add("final-love-sub");
-            finaleGlow.classList.add("lit");
-            burst(W * 0.5, H * 0.45, 75);
-          }
-
           requestAnimationFrame(() => {
             finaleText.classList.add("show");
             finaleSub.classList.add("show");
           });
 
           finaleIdx++;
-          if (!item.isFinal && finaleIdx < finaleMessages.length) {
+          if (finaleIdx < finaleMessages.length) {
             finaleTimer = setTimeout(stepFinale, 9500);
+          } else {
+            finaleTimer = setTimeout(enterTextPortrait, 9500);
           }
         }, 650);
       };
@@ -901,7 +1159,7 @@
       }
       let n = 0;
       spawnSideNote(n++);
-      noteTimer = setInterval(() => { if (phase === "cinema") spawnSideNote(n++); }, 3200);
+      noteTimer = setInterval(() => { if (phase === "cinema") spawnSideNote(n++); }, 3500);
       idx = 0;
       showMemory(0);
     }
@@ -955,13 +1213,30 @@
     audio.addEventListener("pause", enforceAutoMusic);
     audio.addEventListener("volumechange", enforceAutoMusic);
 
-    document.getElementById("startScreen").addEventListener("click", () => {
-      const s = document.getElementById("startScreen");
-      s.classList.add("hide");
-      setTimeout(() => s.remove(), 800);
-      prevBtn.classList.add("show");
-      nextBtn.classList.add("show");
+    /* العد التنازلي 5 4 3 2 1 تم ظهور Click Here */
+    const startScreen = document.getElementById("startScreen");
+    const countdownNum = document.getElementById("countdownNum");
+    const clickHereBtn = document.getElementById("clickHereBtn");
+
+    let countVal = 5;
+    const countdownInterval = setInterval(() => {
+      countVal--;
+      if (countVal > 0) {
+        countdownNum.textContent = countVal;
+        countdownNum.style.animation = "none";
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = "countPop 0.95s ease-in-out";
+      } else {
+        clearInterval(countdownInterval);
+        countdownNum.style.display = "none";
+        clickHereBtn.style.display = "inline-block";
+      }
+    }, 1000);
+
+    clickHereBtn.addEventListener("click", () => {
       enforceAutoMusic();
+      startScreen.classList.add("hide");
+      setTimeout(() => startScreen.remove(), 800);
       enterOpening();
     });
   </script>
